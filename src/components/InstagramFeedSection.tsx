@@ -1,6 +1,7 @@
 import {
   fetchInstagramPosts,
   instagramProfile,
+  proxiedInstagramImage,
 } from "@/lib/instagram";
 
 function InstagramGlyph({ className }: { className?: string }) {
@@ -17,7 +18,7 @@ function InstagramGlyph({ className }: { className?: string }) {
 }
 
 export async function InstagramFeedSection() {
-  const posts = await fetchInstagramPosts(8);
+  const posts = await fetchInstagramPosts(12);
 
   return (
     <section
@@ -59,20 +60,23 @@ export async function InstagramFeedSection() {
                 rel="noopener noreferrer"
                 className="group relative aspect-square overflow-hidden rounded-xl border border-line bg-surface-soft"
               >
-                {/* Instagram CDN hostnames are regional/signed — use native img */}
                 <img
-                  src={post.image}
+                  src={proxiedInstagramImage(post.image)}
                   alt={post.alt}
                   className="absolute inset-0 h-full w-full object-cover object-center transition duration-300 group-hover:scale-[1.04]"
                   loading="lazy"
-                  referrerPolicy="no-referrer"
                 />
+                {post.isVideo ? (
+                  <span className="absolute top-2 left-2 rounded bg-black/55 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase">
+                    Video
+                  </span>
+                ) : null}
                 <div
-                  className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent opacity-0 transition group-hover:opacity-100"
+                  className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent opacity-0 transition group-hover:opacity-100"
                   aria-hidden
                 />
                 {post.caption ? (
-                  <p className="absolute inset-x-0 bottom-0 line-clamp-2 p-2.5 text-[11px] leading-snug font-medium text-white opacity-0 transition group-hover:opacity-100 sm:p-3 sm:text-xs">
+                  <p className="absolute inset-x-0 bottom-0 line-clamp-3 p-2.5 text-[11px] leading-snug font-medium text-white opacity-0 transition group-hover:opacity-100 sm:p-3 sm:text-xs">
                     {post.caption}
                   </p>
                 ) : null}

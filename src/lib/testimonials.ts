@@ -54,4 +54,4 @@ export const customerTestimonials: Testimonial[] = [
     image: "/testimonials/livestock.jpg",
     imageAlt: "Livestock on the farm",
   },
-] as const satisfies readonly Testimonial[];
+] satisfies Testimonial[];

@@ -1,12 +1,18 @@
+import { aimilContact } from "./aimil-contact";
+
 export const instagramProfile = {
   handle: "@aimil_animalhealth",
   username: "aimil_animalhealth",
+  /** Instagram user pk for aimil_animalhealth */
+  userId: "48504018376",
   href: "https://www.instagram.com/aimil_animalhealth/",
+  brand: aimilContact.brand,
 } as const;
 
 export type InstagramPost = {
   id: string;
   shortcode: string;
+  /** Absolute CDN URL (proxied in the UI). */
   image: string;
   alt: string;
   caption: string;
@@ -14,122 +20,115 @@ export type InstagramPost = {
   isVideo: boolean;
 };
 
-function decodeIgString(s: string) {
-  return s
-    .replace(/\\+\//g, "/")
-    .replace(/\\u0026/gi, "&")
-    .replace(/\\u00253d/gi, "=")
-    .replace(/\\u003d/gi, "=")
-    .replace(/\\n/g, " ")
-    .replace(/\\u([0-9a-fA-F]{4})/g, (_, h: string) =>
-      String.fromCharCode(parseInt(h, 16)),
-    )
-    .replace(/\\+/g, "")
-    .trim();
+const IG_UA =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
+
+type IgFeedItem = {
+  pk?: string | number;
+  code?: string;
+  media_type?: number;
+  caption?: { text?: string } | null;
+  image_versions2?: { candidates?: { url?: string; width?: number }[] };
+  carousel_media?: {
+    image_versions2?: { candidates?: { url?: string; width?: number }[] };
+  }[];
+  video_versions?: { url?: string }[];
+};
+
+function pickBestImage(item: IgFeedItem): string | null {
+  const candidates =
+    item.image_versions2?.candidates ??
+    item.carousel_media?.[0]?.image_versions2?.candidates ??
+    [];
+  if (!candidates.length) return null;
+  // Prefer mid-size (~640–1080) for grid cards
+  const sorted = [...candidates].sort(
+    (a, b) => (b.width ?? 0) - (a.width ?? 0),
+  );
+  const mid =
+    sorted.find((c) => (c.width ?? 0) >= 640 && (c.width ?? 0) <= 1080) ??
+    sorted[0];
+  return mid?.url ?? null;
 }
 
-function parseEmbedHtml(html: string): Omit<InstagramPost, "image">[] {
-  const posts: Omit<InstagramPost, "image">[] = [];
-  const seen = new Set<string>();
+function mapItem(item: IgFeedItem): InstagramPost | null {
+  const shortcode = item.code;
+  const image = pickBestImage(item);
+  if (!shortcode || !image) return null;
 
-  const re =
-    /\\"shortcode\\":\\"([A-Za-z0-9_-]+)\\",\\"is_video\\":(true|false)/g;
+  const caption = item.caption?.text?.trim() ?? "";
+  const isVideo = item.media_type === 2;
 
-  let match: RegExpExecArray | null;
-  while ((match = re.exec(html)) !== null) {
-    const shortcode = match[1];
-    if (seen.has(shortcode)) continue;
-    seen.add(shortcode);
+  return {
+    id: String(item.pk ?? shortcode),
+    shortcode,
+    image,
+    isVideo,
+    caption,
+    href: `https://www.instagram.com/p/${shortcode}/`,
+    alt: caption
+      ? caption.slice(0, 120)
+      : `Instagram post by ${instagramProfile.handle}`,
+  };
+}
 
-    posts.push({
-      id: shortcode,
-      shortcode,
-      isVideo: match[2] === "true",
-      href: `https://www.instagram.com/p/${shortcode}/`,
-      alt: `Instagram post by ${instagramProfile.handle}`,
-      caption: "",
-    });
-  }
+async function fetchFeedPage(maxId?: string) {
+  const url = new URL(
+    `https://i.instagram.com/api/v1/feed/user/${instagramProfile.userId}/`,
+  );
+  url.searchParams.set("count", "12");
+  if (maxId) url.searchParams.set("max_id", maxId);
 
-  const capRe =
-    /\\"shortcode\\":\\"([A-Za-z0-9_-]+)\\"[\s\S]{0,4000}?\\"text\\":\\"((?:\\\\.|[^"\\])*)\\"/g;
-  const captions = new Map<string, string>();
-  while ((match = capRe.exec(html)) !== null) {
-    if (!captions.has(match[1])) {
-      captions.set(match[1], decodeIgString(match[2]));
-    }
-  }
-
-  return posts.map((post) => {
-    const caption = captions.get(post.shortcode) ?? "";
-    return {
-      ...post,
-      caption,
-      alt: caption
-        ? caption.slice(0, 120)
-        : `Instagram post by ${instagramProfile.handle}`,
-    };
+  const res = await fetch(url.toString(), {
+    headers: {
+      "User-Agent": IG_UA,
+      "X-IG-App-ID": "936619743392459",
+      "X-ASBD-ID": "129477",
+      Accept: "*/*",
+      Referer: "https://www.instagram.com/",
+    },
+    next: { revalidate: 1800 },
   });
-}
 
-async function resolveMediaUrl(shortcode: string): Promise<string | null> {
-  try {
-    const res = await fetch(
-      `https://www.instagram.com/p/${shortcode}/media/?size=l`,
-      {
-        redirect: "manual",
-        headers: {
-          "User-Agent":
-            "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
-        },
-        next: { revalidate: 3600 },
-      },
-    );
-    const location = res.headers.get("location");
-    if (location?.startsWith("http")) return location;
-    return null;
-  } catch {
-    return null;
+  if (!res.ok) {
+    throw new Error(`Instagram feed HTTP ${res.status}`);
   }
+
+  return (await res.json()) as {
+    items?: IgFeedItem[];
+    more_available?: boolean;
+    next_max_id?: string;
+  };
 }
 
-/** Latest public posts from https://www.instagram.com/aimil_animalhealth/ */
+/** Latest public posts from @aimil_animalhealth (paginated feed API). */
 export async function fetchInstagramPosts(
-  limit = 8,
+  limit = 12,
 ): Promise<InstagramPost[]> {
-  const url = `https://www.instagram.com/${instagramProfile.username}/embed/`;
+  const posts: InstagramPost[] = [];
+  let maxId: string | undefined;
+  let pages = 0;
 
   try {
-    // Mobile Safari UA returns post payloads; desktop often does not.
-    const res = await fetch(url, {
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
-        "Accept-Language": "en-US,en;q=0.9",
-        Accept: "text/html,application/xhtml+xml",
-      },
-      next: { revalidate: 3600 },
-    });
-
-    if (!res.ok) {
-      console.error("[instagram] embed fetch failed", res.status);
-      return [];
+    while (posts.length < limit && pages < 4) {
+      const page = await fetchFeedPage(maxId);
+      const items = page.items ?? [];
+      for (const item of items) {
+        const mapped = mapItem(item);
+        if (mapped) posts.push(mapped);
+        if (posts.length >= limit) break;
+      }
+      pages += 1;
+      if (!page.more_available || !page.next_max_id) break;
+      maxId = page.next_max_id;
     }
-
-    const html = await res.text();
-    const parsed = parseEmbedHtml(html).slice(0, limit);
-
-    const resolved = await Promise.all(
-      parsed.map(async (post) => {
-        const image = await resolveMediaUrl(post.shortcode);
-        if (!image) return null;
-        return { ...post, image } satisfies InstagramPost;
-      }),
-    );
-
-    return resolved.filter((p): p is InstagramPost => p !== null);
+    return posts.slice(0, limit);
   } catch (error) {
-    console.error("[instagram] fetch error", error);
-    return [];
+    console.error("[instagram] feed fetch error", error);
+    return posts;
   }
+}
+
+export function proxiedInstagramImage(cdnUrl: string) {
+  return `/api/instagram/image?url=${encodeURIComponent(cdnUrl)}`;
 }

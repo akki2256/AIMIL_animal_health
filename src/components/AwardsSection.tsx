@@ -12,7 +12,7 @@ const VISIBLE = {
 } as const;
 
 function useVisibleCount() {
-  const [count, setCount] = useState(VISIBLE.desktop);
+  const [count, setCount] = useState<number>(VISIBLE.desktop);
 
   useEffect(() => {
     const update = () => {
