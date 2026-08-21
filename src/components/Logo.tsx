@@ -15,7 +15,6 @@ export function Logo({
   priority = false,
   onClick,
 }: LogoProps) {
-  // Intrinsic-ish ratio for AIMIL + SINCE 1984 wordmark
   const width = Math.round(height * 2.4);
 
   return (

@@ -1,10 +1,10 @@
 "use client";
 
 import { X } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect } from "react";
 import { menuPrimary, menuSecondary, menuSocial } from "@/lib/menu";
-import { Logo } from "./Logo";
 
 function FacebookIcon() {
   return (
@@ -71,7 +71,20 @@ export function MobileMenu({ open, onClose }: MobileMenuProps) {
       {/* Left drawer panel (~28% on desktop, wider on phone) */}
       <aside className="absolute inset-y-0 left-0 flex w-[min(100%,20rem)] flex-col bg-white shadow-2xl sm:w-[min(100%,22rem)] lg:w-[28vw] lg:max-w-sm">
         <div className="flex shrink-0 items-center justify-between px-5 pt-5 pb-1">
-          <Logo height={36} onClick={onClose} />
+          <Link
+            href="/"
+            onClick={onClose}
+            className="inline-flex items-center"
+            aria-label="AIMIL Animal Health"
+          >
+            <Image
+              src="/logo/aimil-animal-health-landing.webp"
+              alt="AIMIL Animal Health"
+              width={84}
+              height={126}
+              className="h-[5.25rem] w-auto object-contain"
+            />
+          </Link>
           <button
             type="button"
             className="ym-touch-target inline-flex items-center justify-center text-black"
