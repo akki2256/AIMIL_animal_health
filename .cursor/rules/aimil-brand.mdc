@@ -1,0 +1,13 @@
+---
+description: AIMILVETS site — Ayuvya look-and-feel, AIMIL content, premium polish
+alwaysApply: true
+---
+
+# AIMILVETS sample site
+
+- **Look & feel:** Match [ayuvya.com](https://ayuvya.com/) closely — white sticky header (menu|logo|cart), yellow promo `#FFDE4B`, full-bleed banner carousel, marquee, category row, product tabs, story/stats, quiz, blog, dark footer, sage mobile bottom nav `#C0D2A3` / `#2D4820`.
+- **Palette:** white / `#232323` text / `#FFDE4B` promo / `#2D4820` brand / `#C0D2A3` sage / black CTAs. Do not invent a separate green-forest theme.
+- **Content:** Use [aimilvets.life](https://aimilvets.life/) products, categories (Pets / Livestock / Poultry), and NAP. Dummy reviews/stats OK where real data is missing.
+- **Tone:** Clean D2C ecommerce like Ayuvya — not serif-luxury or dark-green marketing landing.
+- **Disclaimers:** Always include veterinary disclaimer (not a substitute for vet advice).
+- **v1 scope:** Marketing + catalog browse sample; auth/payments can be stubbed (wishlist/cart UI only).

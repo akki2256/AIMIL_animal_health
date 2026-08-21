@@ -1,0 +1,81 @@
+/* Global mobile responsiveness — import once from globals.css */
+
+:root {
+  --ym-touch-min: 2.75rem;
+  --ym-safe-top: env(safe-area-inset-top, 0px);
+  --ym-safe-right: env(safe-area-inset-right, 0px);
+  --ym-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --ym-safe-left: env(safe-area-inset-left, 0px);
+  --ym-class-header-offset: 4.75rem;
+}
+
+.ym-touch-target {
+  min-height: var(--ym-touch-min);
+  min-width: var(--ym-touch-min);
+}
+
+.ym-touch-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.ym-safe-pad {
+  padding-top: max(1rem, var(--ym-safe-top));
+  padding-right: max(1rem, var(--ym-safe-right));
+  padding-bottom: max(1rem, var(--ym-safe-bottom));
+  padding-left: max(1rem, var(--ym-safe-left));
+}
+
+.ym-scroll-x {
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-bottom: 0.25rem;
+}
+
+.ym-scroll-x::-webkit-scrollbar {
+  display: none;
+}
+
+.ym-scroll-x > * {
+  scroll-snap-align: start;
+  flex-shrink: 0;
+}
+
+.ym-media-fluid {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+.ym-floating-contact {
+  bottom: calc(1.25rem + var(--ym-safe-bottom));
+  right: calc(1rem + var(--ym-safe-right));
+}
+
+@media (max-width: 767px) {
+  button:not(.ym-touch-exempt),
+  a.ym-btn,
+  .ym-chip {
+    min-height: var(--ym-touch-min);
+  }
+
+  .ym-section {
+    padding-block: 2.5rem;
+  }
+}
+
+@media (max-width: 1023px) {
+  :root {
+    --ym-class-header-offset: 4.75rem;
+  }
+
+  .ym-no-fixed-bg {
+    background-attachment: scroll !important;
+  }
+}

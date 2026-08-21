@@ -1,0 +1,36 @@
+---
+description: Business-agnostic website backbone — folder layering, server-first, content outside JSX
+alwaysApply: true
+---
+
+# Website backbone
+
+## Separation of concerns
+
+| Layer | Role |
+|-------|------|
+| `src/app/` | Routes only — orchestrate metadata + compose components |
+| `src/components/` | UI only — no business rules or data loading |
+| `src/lib/` | Domain logic, typed data, SEO, validation |
+| `public/` | Static assets + file-based catalog content |
+| `src/styles/` | Global CSS (tokens, mobile) — import once from `globals.css` |
+
+## Non-negotiables
+
+- **Content outside JSX** — copy, catalog, NAP live in `src/lib/*.ts` or `public/`, not hardcoded in components.
+- **Server-first** — default RSC; `"use client"` only on the smallest interactive leaf.
+- **Static where possible** — SSG + `generateStaticParams` for detail routes.
+- **No CMS/DB for v1** — filesystem + typed data modules.
+- **SEO centralized** — use `lib/seo.ts` + `lib/structured-data.ts`; never one-off metadata sprawl.
+- **Design tokens** — colors/fonts via `@theme` in `globals.css`; no raw hex scattered in JSX.
+
+## Route archetypes
+
+Home `/`, About `/about`, catalog listing + `[slug]` detail, Contact `/contact`, plus `sitemap.ts` / `robots.ts` / `manifest.ts`.
+
+## When adding UI
+
+1. Reusable UI → `components/`
+2. Data, parsing, URLs, SEO → `lib/`
+3. New URL → `app/`
+4. Browser-fetched file → `public/`

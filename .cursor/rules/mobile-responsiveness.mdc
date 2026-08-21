@@ -1,0 +1,35 @@
+---
+description: Global mobile responsiveness — touch targets, safe areas, layout
+alwaysApply: true
+---
+
+# Mobile responsiveness (global)
+
+Site-wide mobile rules live in **`src/styles/mobile.css`**, imported once from `src/app/globals.css`. Do **not** re-implement these per page.
+
+## Tokens
+
+- `--ym-touch-min` → `2.75rem` (~44px)
+- `--ym-safe-top|right|bottom|left` → `env(safe-area-inset-*)`
+
+## Breakpoints
+
+| Range | Use |
+|---|---|
+| ≤767px | Phone layout, form touch enforcement, section spacing |
+| ≤1023px | Hamburger nav, `--ym-class-header-offset: 4.75rem`, no `background-attachment: fixed` |
+| ≥768px / ≥1024px | Desktop grids / desktop nav |
+
+## When adding UI
+
+1. Prefer utilities from `mobile.css`: `.ym-touch-target`, `.ym-touch-row`, `.ym-safe-pad`, `.ym-scroll-x`, `.ym-media-fluid`.
+2. Interactive controls ≥ `--ym-touch-min` on mobile (buttons, nav links, icon hits, filter chips).
+3. Opt out of forced button height with `.ym-touch-exempt` only when a control must stay smaller.
+4. No horizontal page overflow: fluid media, `minmax(0, 1fr)` grids, allow title wrap on small screens.
+5. Fixed UI (FABs) must clear safe-area + floating contact (`.ym-floating-contact`).
+6. Multi-column grids: start `1fr`, escalate at 380/640/768/1024 — do not ship always-2-col on tiny phones.
+7. Chip strips: use `.ym-scroll-x` (or scroll-snap) instead of squeezing many columns.
+
+## Viewport
+
+Keep `export const viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" }` in `src/app/layout.tsx`.
