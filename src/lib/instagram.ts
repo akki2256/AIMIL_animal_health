@@ -28,12 +28,12 @@ function decodeIgString(s: string) {
     .trim();
 }
 
-function parseEmbedHtml(html: string): InstagramPost[] {
-  const posts: InstagramPost[] = [];
+function parseEmbedHtml(html: string): Omit<InstagramPost, "image">[] {
+  const posts: Omit<InstagramPost, "image">[] = [];
   const seen = new Set<string>();
 
   const re =
-    /\\"shortcode\\":\\"([A-Za-z0-9_-]+)\\",\\"is_video\\":(true|false),\\"dimensions\\":\{\\"height\\":\d+,\\"width\\":\d+\},\\"display_url\\":\\"((?:\\\\.|[^"\\])*)\\"/g;
+    /\\"shortcode\\":\\"([A-Za-z0-9_-]+)\\",\\"is_video\\":(true|false)/g;
 
   let match: RegExpExecArray | null;
   while ((match = re.exec(html)) !== null) {
@@ -41,13 +41,9 @@ function parseEmbedHtml(html: string): InstagramPost[] {
     if (seen.has(shortcode)) continue;
     seen.add(shortcode);
 
-    const image = decodeIgString(match[3]);
-    if (!image.startsWith("http")) continue;
-
     posts.push({
       id: shortcode,
       shortcode,
-      image,
       isVideo: match[2] === "true",
       href: `https://www.instagram.com/p/${shortcode}/`,
       alt: `Instagram post by ${instagramProfile.handle}`,
@@ -76,6 +72,27 @@ function parseEmbedHtml(html: string): InstagramPost[] {
   });
 }
 
+async function resolveMediaUrl(shortcode: string): Promise<string | null> {
+  try {
+    const res = await fetch(
+      `https://www.instagram.com/p/${shortcode}/media/?size=l`,
+      {
+        redirect: "manual",
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+        },
+        next: { revalidate: 3600 },
+      },
+    );
+    const location = res.headers.get("location");
+    if (location?.startsWith("http")) return location;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 /** Latest public posts from https://www.instagram.com/aimil_animalhealth/ */
 export async function fetchInstagramPosts(
   limit = 8,
@@ -83,10 +100,11 @@ export async function fetchInstagramPosts(
   const url = `https://www.instagram.com/${instagramProfile.username}/embed/`;
 
   try {
+    // Mobile Safari UA returns post payloads; desktop often does not.
     const res = await fetch(url, {
       headers: {
         "User-Agent":
-          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+          "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
         "Accept-Language": "en-US,en;q=0.9",
         Accept: "text/html,application/xhtml+xml",
       },
@@ -99,7 +117,17 @@ export async function fetchInstagramPosts(
     }
 
     const html = await res.text();
-    return parseEmbedHtml(html).slice(0, limit);
+    const parsed = parseEmbedHtml(html).slice(0, limit);
+
+    const resolved = await Promise.all(
+      parsed.map(async (post) => {
+        const image = await resolveMediaUrl(post.shortcode);
+        if (!image) return null;
+        return { ...post, image } satisfies InstagramPost;
+      }),
+    );
+
+    return resolved.filter((p): p is InstagramPost => p !== null);
   } catch (error) {
     console.error("[instagram] fetch error", error);
     return [];
